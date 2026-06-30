@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relaciones entre objetos en Java · Herencia, Agregación y Composición</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d1220;
+    --bg-2:#0a0e1a;
+    --surface:#151d30;
+    --surface-2:#1c2640;
+    --border:#283150;
+    --border-soft:#1f2a44;
+    --text:#e7ecf7;
+    --text-dim:#9aa6c2;
+    --text-faint:#697598;
+
+    /* Herencia — azul linaje */
+    --inherit:#5eb8ff;
+    --inherit-soft:rgba(94,184,255,.13);
+    /* Agregación — ámbar, suelto */
+    --aggreg:#f5c451;
+    --aggreg-soft:rgba(245,196,81,.13);
+    /* Composición — coral, vital */
+    --compos:#ff6f6f;
+    --compos-soft:rgba(255,111,111,.13);
+
+    --r:16px;
+    --maxw:1160px;
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(94,184,255,.06), transparent 60%),
+      radial-gradient(900px 500px at 0% 10%, rgba(255,111,111,.05), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--inherit);color:#06101f}
+
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  a{color:inherit}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    padding:88px 0 56px;
+    border-bottom:1px solid var(--border-soft);
+    background:
+      linear-gradient(180deg, rgba(28,38,64,.35), transparent);
+  }
+  .hero::before{
+    /* rejilla técnica de fondo */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(94,184,255,.05) 1px,transparent 1px),
+      linear-gradient(90deg, rgba(94,184,255,.05) 1px,transparent 1px);
+    background-size:44px 44px;
+    -webkit-mask-image:radial-gradient(700px 360px at 50% 0%, #000, transparent 75%);
+    mask-image:radial-gradient(700px 360px at 50% 0%, #000, transparent 75%);
+  }
+  .eyebrow{
+    font-family:"JetBrains Mono",monospace;
+    font-size:.72rem;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--text-faint);margin:0 0 18px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .eyebrow::after{content:"";height:1px;flex:1;max-width:120px;background:var(--border)}
+  .hero h1{
+    font-family:"Space Grotesk",sans-serif;
+    font-weight:700;font-size:clamp(2.2rem,6vw,4rem);
+    line-height:1.04;margin:0 0 18px;letter-spacing:-.02em;
+  }
+  .hero h1 .a{color:var(--inherit)}
+  .hero h1 .b{color:var(--aggreg)}
+  .hero h1 .c{color:var(--compos)}
+  .hero p.lead{
+    max-width:620px;color:var(--text-dim);font-size:1.08rem;margin:0 0 38px;
+  }
+
+  /* leyenda de notación UML */
+  .legend{display:flex;flex-wrap:wrap;gap:14px}
+  .legend-chip{
+    display:flex;align-items:center;gap:12px;
+    background:var(--surface);border:1px solid var(--border);
+    padding:12px 16px;border-radius:12px;min-width:0;
+  }
+  .legend-chip .glyph{flex:none}
+  .legend-chip .lbl{display:flex;flex-direction:column;line-height:1.25}
+  .legend-chip .lbl b{font-family:"Space Grotesk";font-weight:600;font-size:.95rem}
+  .legend-chip .lbl span{font-size:.74rem;color:var(--text-faint);font-family:"JetBrains Mono",monospace}
+
+  /* ---------- símbolos UML en CSS puro ---------- */
+  .glyph{position:relative;display:inline-block}
+  /* triángulo hueco (herencia) */
+  .g-tri{width:26px;height:20px}
+  .g-tri::before{content:"";position:absolute;inset:0;background:var(--inherit);
+    clip-path:polygon(50% 0,100% 100%,0 100%)}
+  .g-tri::after{content:"";position:absolute;left:3px;right:3px;top:4.5px;bottom:2px;
+    background:var(--bg);clip-path:polygon(50% 0,100% 100%,0 100%)}
+  /* diamante hueco (agregación) */
+  .g-dia{width:18px;height:18px;transform:rotate(45deg);
+    background:var(--bg);border:2.5px solid var(--aggreg)}
+  /* diamante relleno (composición) */
+  .g-dia-fill{width:18px;height:18px;transform:rotate(45deg);
+    background:var(--compos);border:2.5px solid var(--compos)}
+
+  /* ---------- SECCIONES ---------- */
+  .section{padding:74px 0}
+  .section-head{margin:0 auto 46px;max-width:760px;text-align:center}
+  .section-head .tag{
+    font-family:"JetBrains Mono",monospace;font-size:.72rem;letter-spacing:.28em;
+    text-transform:uppercase;color:var(--text-faint)}
+  .section-head h2{
+    font-family:"Space Grotesk";font-weight:700;font-size:clamp(1.6rem,3.4vw,2.4rem);
+    margin:10px 0 12px;letter-spacing:-.015em}
+  .section-head p{color:var(--text-dim);margin:0}
+
+  /* ---------- TARJETAS DE CONCEPTO ---------- */
+  .concepts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .card{
+    position:relative;background:linear-gradient(180deg,var(--surface),var(--bg-2));
+    border:1px solid var(--border);border-radius:var(--r);padding:28px 26px 26px;
+    display:flex;flex-direction:column;overflow:hidden;
+    transition:transform .4s var(--ease),border-color .4s var(--ease),box-shadow .4s var(--ease);
+  }
+  .card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
+    background:var(--accent);opacity:.85}
+  .card::after{content:"";position:absolute;top:-60px;right:-60px;width:160px;height:160px;
+    background:radial-gradient(circle,var(--accent-soft),transparent 70%);pointer-events:none}
+  .card:hover{transform:translateY(-6px);border-color:var(--accent);
+    box-shadow:0 24px 50px -28px var(--accent-soft)}
+  .card.k-herencia{--accent:var(--inherit);--accent-soft:var(--inherit-soft)}
+  .card.k-agregacion{--accent:var(--aggreg);--accent-soft:var(--aggreg-soft)}
+  .card.k-composicion{--accent:var(--compos);--accent-soft:var(--compos-soft)}
+
+  .card-top{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .card-idx{
+    font-family:"Space Grotesk";font-weight:700;font-size:.85rem;
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
+  .card h3{font-family:"Space Grotesk";font-weight:700;font-size:1.45rem;margin:0;letter-spacing:-.01em}
+  .keyword{
+    margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:.72rem;
+    color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent);
+    padding:4px 9px;border-radius:7px;white-space:nowrap}
+
+  .analogy{
+    display:inline-flex;align-items:baseline;gap:8px;margin:4px 0 22px;
+    font-family:"Space Grotesk";font-size:1.02rem;color:var(--text)}
+  .analogy .q{color:var(--accent);font-weight:700;font-style:italic}
+
+  /* diagrama UML dentro de la tarjeta */
+  .uml{display:flex;flex-direction:column;align-items:center;margin:6px 0 22px;
+    padding:22px 12px;background:var(--bg-2);border:1px dashed var(--border);border-radius:12px}
+  .uml-box{
+    width:170px;background:var(--surface-2);border:1.5px solid var(--accent);
+    border-radius:8px;overflow:hidden;text-align:center}
+  .uml-box.plain{border-color:var(--border)}
+  .uml-box .name{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:.9rem;
+    padding:8px 6px;border-bottom:1px solid var(--border)}
+  .uml-box .body{font-size:.7rem;color:var(--text-faint);padding:6px;font-family:"JetBrains Mono",monospace}
+  .uml-link{display:flex;flex-direction:column;align-items:center}
+  .uml-line{width:2px;background:var(--accent);height:18px}
+  .uml-line.short{height:10px}
+  .uml-reltxt{font-family:"JetBrains Mono",monospace;font-size:.66rem;color:var(--text-faint);
+    margin:4px 0;letter-spacing:.04em}
+  .sym-wrap{display:flex;align-items:center;justify-content:center;height:20px}
+
+  .traits{display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
+  .trait{display:flex;gap:10px;font-size:.9rem;color:var(--text-dim)}
+  .trait b{color:var(--text);font-weight:600}
+  .trait .ic{color:var(--accent);flex:none;font-family:"JetBrains Mono",monospace;font-weight:700}
+
+  .btn{
+    margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    font-family:"Space Grotesk";font-weight:600;font-size:.95rem;cursor:pointer;
+    background:var(--accent);color:#0a0e1a;border:none;border-radius:10px;
+    padding:13px 18px;width:100%;transition:filter .2s var(--ease),transform .15s var(--ease)}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:active{transform:translateY(1px)}
+  .btn svg{width:17px;height:17px}
+  .btn:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+
+  /* ---------- DEMO DE CICLO DE VIDA ---------- */
+  .lifecycle{background:linear-gradient(180deg,var(--surface),var(--bg-2));
+    border:1px solid var(--border);border-radius:var(--r);padding:34px;
+    display:grid;grid-template-columns:1fr 1.1fr;gap:34px;align-items:center}
+  .lc-controls .switch{display:inline-flex;background:var(--bg-2);border:1px solid var(--border);
+    border-radius:12px;padding:5px;gap:4px;margin-bottom:20px}
+  .lc-controls .switch button{
+    font-family:"Space Grotesk";font-weight:600;font-size:.9rem;cursor:pointer;
+    background:transparent;color:var(--text-dim);border:none;border-radius:8px;padding:9px 16px;
+    transition:all .25s var(--ease)}
+  .lc-controls .switch button.on[data-mode="agg"]{background:var(--aggreg);color:#0a0e1a}
+  .lc-controls .switch button.on[data-mode="comp"]{background:var(--compos);color:#0a0e1a}
+  .lc-controls h3{font-family:"Space Grotesk";font-size:1.5rem;margin:0 0 8px}
+  .lc-controls p{color:var(--text-dim);margin:0 0 18px;min-height:48px}
+  .lc-actions{display:flex;gap:12px;flex-wrap:wrap}
+  .lc-actions button{font-family:"Space Grotesk";font-weight:600;cursor:pointer;
+    border-radius:10px;padding:12px 18px;font-size:.92rem;transition:all .2s var(--ease)}
+  .btn-destroy{background:transparent;border:1.5px solid var(--compos);color:var(--compos)}
+  .btn-destroy:hover{background:var(--compos);color:#0a0e1a}
+  .btn-reset{background:transparent;border:1.5px solid var(--border);color:var(--text-dim)}
+  .btn-reset:hover{border-color:var(--text-dim);color:var(--text)}
+  .lc-actions button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+
+  .lc-stage{position:relative;min-height:300px;display:grid;place-items:center}
+  .container-obj{
+    position:relative;background:var(--surface-2);border:2px solid var(--lc-accent,var(--aggreg));
+    border-radius:16px;padding:24px;width:260px;transition:opacity .6s var(--ease),transform .6s var(--ease)}
+  .container-obj .ctitle{font-family:"JetBrains Mono",monospace;font-weight:700;text-align:center;
+    margin-bottom:16px;color:var(--lc-accent,var(--aggreg))}
+  .parts{display:flex;flex-direction:column;gap:10px}
+  .part{display:flex;align-items:center;gap:10px;background:var(--bg-2);border:1px solid var(--border);
+    border-radius:9px;padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:.82rem;
+    transition:opacity .7s var(--ease),transform .7s var(--ease),border-color .4s,filter .7s}
+  .part .dot{width:8px;height:8px;border-radius:50%;background:#4ade80;flex:none}
+  .container-obj.gone{opacity:0;transform:scale(.85)}
+  /* composición: las partes mueren */
+  .part.dead{opacity:0;transform:scale(.4) rotate(8deg);filter:blur(2px)}
+  /* agregación: las partes sobreviven y se liberan */
+  .part.freed{transform:translateX(150px);border-color:#4ade80;background:rgba(74,222,128,.08)}
+  .lc-status{position:absolute;bottom:-2px;left:0;right:0;text-align:center;
+    font-family:"JetBrains Mono",monospace;font-size:.78rem;color:var(--text-faint);min-height:20px}
+
+  /* ---------- TABLA COMPARATIVA ---------- */
+  .table-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);background:var(--surface)}
+  table.compare{width:100%;border-collapse:collapse;min-width:680px}
+  table.compare th,table.compare td{padding:16px 18px;text-align:left;border-bottom:1px solid var(--border-soft);
+    font-size:.92rem;vertical-align:top}
+  table.compare thead th{font-family:"JetBrains Mono",monospace;font-size:.72rem;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--text-faint);background:var(--bg-2);position:sticky;top:0}
+  table.compare tbody th{font-family:"Space Grotesk";font-weight:700;font-size:1rem}
+  table.compare tbody tr:last-child td,table.compare tbody tr:last-child th{border-bottom:none}
+  .pill{font-family:"JetBrains Mono",monospace;font-size:.74rem;padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .pill.h{color:var(--inherit);background:var(--inherit-soft)}
+  .pill.a{color:var(--aggreg);background:var(--aggreg-soft)}
+  .pill.c{color:var(--compos);background:var(--compos-soft)}
+  .row-h td:first-child,.row-h th{border-left:3px solid var(--inherit)}
+  .row-a td:first-child,.row-a th{border-left:3px solid var(--aggreg)}
+  .row-c td:first-child,.row-c th{border-left:3px solid var(--compos)}
+
+  /* ---------- QUIZ ---------- */
+  .quiz{max-width:760px;margin:0 auto;background:linear-gradient(180deg,var(--surface),var(--bg-2));
+    border:1px solid var(--border);border-radius:var(--r);padding:34px}
+  .quiz-progress{font-family:"JetBrains Mono",monospace;font-size:.74rem;color:var(--text-faint);
+    letter-spacing:.1em;margin-bottom:14px}
+  .quiz-scenario{font-family:"Space Grotesk";font-size:1.3rem;font-weight:600;margin:0 0 6px}
+  .quiz-sub{color:var(--text-dim);margin:0 0 24px}
+  .quiz-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .quiz-opts button{font-family:"Space Grotesk";font-weight:600;cursor:pointer;
+    background:var(--bg-2);border:1.5px solid var(--border);color:var(--text);
+    border-radius:11px;padding:16px 10px;font-size:.95rem;transition:all .2s var(--ease)}
+  .quiz-opts button:hover:not(:disabled){border-color:var(--text-dim);transform:translateY(-2px)}
+  .quiz-opts button:disabled{cursor:default}
+  .quiz-opts button.correct{border-color:#4ade80;background:rgba(74,222,128,.12);color:#4ade80}
+  .quiz-opts button.wrong{border-color:var(--compos);background:var(--compos-soft);color:var(--compos)}
+  .quiz-feedback{margin-top:22px;padding:16px 18px;border-radius:11px;background:var(--bg-2);
+    border:1px solid var(--border);font-size:.92rem;color:var(--text-dim);display:none}
+  .quiz-feedback.show{display:block}
+  .quiz-feedback b{color:var(--text)}
+  .quiz-next{margin-top:18px;font-family:"Space Grotesk";font-weight:600;cursor:pointer;
+    background:var(--inherit);color:#0a0e1a;border:none;border-radius:10px;padding:12px 22px;
+    font-size:.92rem;display:none}
+  .quiz-next.show{display:inline-block}
+  .quiz-done{text-align:center;padding:18px 0}
+  .quiz-done .score{font-family:"Space Grotesk";font-size:3rem;font-weight:700;color:var(--inherit)}
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{position:fixed;inset:0;background:rgba(5,8,16,.78);backdrop-filter:blur(6px);
+    z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;
+    opacity:0;visibility:hidden;transition:opacity .3s var(--ease),visibility .3s}
+  .modal-overlay.open{opacity:1;visibility:visible}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;
+    width:min(820px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
+    transform:translateY(20px) scale(.98);transition:transform .35s var(--ease)}
+  .modal-overlay.open .modal{transform:none}
+  .modal-head{display:flex;align-items:center;gap:14px;padding:22px 26px;border-bottom:1px solid var(--border);
+    background:var(--bg-2)}
+  .modal-head h3{font-family:"Space Grotesk";font-weight:700;font-size:1.35rem;margin:0;flex:1}
+  .modal-head .mk{font-family:"JetBrains Mono",monospace;font-size:.74rem;padding:4px 9px;border-radius:7px}
+  .modal-close{background:transparent;border:1px solid var(--border);color:var(--text-dim);
+    width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:1.2rem;line-height:1;
+    display:grid;place-items:center;transition:all .2s}
+  .modal-close:hover{border-color:var(--compos);color:var(--compos)}
+  .modal-close:focus-visible{outline:3px solid var(--inherit);outline-offset:2px}
+  .modal-intro{padding:18px 26px 0;color:var(--text-dim);font-size:.94rem}
+  .modal-body{padding:18px 26px 26px;overflow:auto}
+  pre.code{margin:0;background:var(--bg-2);border:1px solid var(--border);border-radius:12px;
+    padding:20px;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:.82rem;line-height:1.7;
+    color:#cdd6ee;tab-size:2}
+  pre.code code{font-family:inherit}
+  .tok-keyword{color:#c792ea;font-weight:500}
+  .tok-type{color:#82aaff}
+  .tok-string{color:#c3e88d}
+  .tok-comment{color:#5f6b8a;font-style:italic}
+  .tok-number{color:#f78c6c}
+  .tok-char{color:#c3e88d}
+  .code-note{margin-top:16px;padding:14px 16px;border-radius:10px;font-size:.88rem;
+    background:var(--bg-2);border-left:3px solid var(--accent-m);color:var(--text-dim)}
+  .code-note b{color:var(--text)}
+
+  /* ---------- FOOTER ---------- */
+  footer{border-top:1px solid var(--border-soft);padding:40px 0;text-align:center;color:var(--text-faint);
+    font-size:.86rem}
+  footer .syms{display:flex;justify-content:center;gap:22px;margin-bottom:16px}
+
+  /* ---------- RESPONSIVE ---------- */
+  @media(max-width:900px){
+    .concepts{grid-template-columns:1fr;max-width:460px;margin:0 auto}
+    .lifecycle{grid-template-columns:1fr}
+    .quiz-opts{grid-template-columns:1fr}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== HERO ===================== -->
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Programación Orientada a Objetos · Java</p>
+    <h1>Herencia, <span class="b">Agregación</span><br>y <span class="c">Composición</span></h1>
+    <p class="lead">Tres formas de relacionar objetos que parecen iguales pero significan cosas
+      muy distintas. La clave está en <b>quién posee a quién</b> y en <b>qué pasa cuando algo
+      deja de existir</b>. Explóralas con diagramas, código Java real y una demo de ciclo de vida.</p>
+
+    <div class="legend">
+      <div class="legend-chip">
+        <span class="glyph g-tri"></span>
+        <span class="lbl"><b>Herencia</b><span>△ &nbsp;es-un</span></span>
+      </div>
+      <div class="legend-chip">
+        <span class="glyph g-dia"></span>
+        <span class="lbl"><b>Agregación</b><span>◇ &nbsp;tiene-un (débil)</span></span>
+      </div>
+      <div class="legend-chip">
+        <span class="glyph g-dia-fill"></span>
+        <span class="lbl"><b>Composición</b><span>◆ &nbsp;parte-de (vital)</span></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ===================== CONCEPTOS ===================== -->
+<section class="section" id="conceptos">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="tag">Los tres conceptos</span>
+      <h2>Una pregunta lo decide todo</h2>
+      <p>Para saber qué relación usar, pregúntate cómo se conectan las dos clases:
+        ¿una <i>es</i> la otra, la <i>tiene prestada</i>, o la <i>contiene como parte vital</i>?</p>
+    </div>
+
+    <div class="concepts">
+
+      <!-- HERENCIA -->
+      <article class="card k-herencia">
+        <div class="card-top">
+          <span class="card-idx">01</span>
+          <h3>Herencia</h3>
+          <span class="keyword">extends</span>
+        </div>
+        <div class="analogy">La pregunta: <span class="q">«¿Es un...?»</span></div>
+
+        <div class="uml">
+          <div class="uml-box"><div class="name">Animal</div><div class="body">respirar()</div></div>
+          <div class="uml-link">
+            <div class="sym-wrap"><span class="glyph g-tri"></span></div>
+            <div class="uml-line"></div>
+            <div class="uml-reltxt">extends</div>
+            <div class="uml-line short"></div>
+          </div>
+          <div class="uml-box plain"><div class="name">Perro</div><div class="body">ladrar()</div></div>
+        </div>
+
+        <div class="traits">
+          <div class="trait"><span class="ic">»</span><span><b>Analogía:</b> Un <i>Perro</i> ES UN <i>Animal</i>. Hereda todo lo que un animal sabe hacer y añade lo suyo.</span></div>
+          <div class="trait"><span class="ic">»</span><span><b>Reutilización:</b> la subclase recibe atributos y métodos de la superclase sin reescribirlos.</span></div>
+          <div class="trait"><span class="ic">»</span><span><b>Acoplamiento:</b> el más fuerte. Cambiar la base afecta a todos sus descendientes.</span></div>
+        </div>
+
+        <button class="btn" data-modal="m-herencia">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Ver código Java
+        </button>
+      </article>
+
+      <!-- AGREGACIÓN -->
+      <article class="card k-agregacion">
+        <div class="card-top">
+          <span class="card-idx">02</span>
+          <h3>Agregación</h3>
+          <span class="keyword">referencia externa</span>
+        </div>
+        <div class="analogy">La pregunta: <span class="q">«¿Tiene un...?»</span></div>
+
+        <div class="uml">
+          <div class="uml-box"><div class="name">Equipo</div><div class="body">el «todo»</div></div>
+          <div class="uml-link">
+            <div class="sym-wrap"><span class="glyph g-dia"></span></div>
+            <div class="uml-line"></div>
+            <div class="uml-reltxt">tiene-un (◇)</div>
+            <div class="uml-line short"></div>
+          </div>
+          <div class="uml-box plain"><div class="name">Jugador</div><div class="body">vive aparte</div></div>
+        </div>
+
+        <div class="traits">
+          <div class="trait"><span class="ic">»</span><span><b>Analogía:</b> Un <i>Equipo</i> TIENE <i>Jugadores</i>, pero los jugadores existen aunque el equipo se disuelva.</span></div>
+          <div class="trait"><span class="ic">»</span><span><b>Ciclo de vida:</b> independiente. La parte se crea fuera y se «presta» al todo.</span></div>
+          <div class="trait"><span class="ic">»</span><span><b>Acoplamiento:</b> débil. Las partes pueden compartirse entre varios «todos».</span></div>
+        </div>
+
+        <button class="btn" data-modal="m-agregacion">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Ver código Java
+        </button>
+      </article>
+
+      <!-- COMPOSICIÓN -->
+      <article class="card k-composicion">
+        <div class="card-top">
+          <span class="card-idx">03</span>
+          <h3>Composición</h3>
+          <span class="keyword">new interno</span>
+        </div>
+        <div class="analogy">La pregunta: <span class="q">«¿Es parte vital de...?»</span></div>
+
+        <div class="uml">
+          <div class="uml-box"><div class="name">Cuerpo</div><div class="body">el «todo»</div></div>
+          <div class="uml-link">
+            <div class="sym-wrap"><span class="glyph g-dia-fill"></span></div>
+            <div class="uml-line"></div>
+            <div class="uml-reltxt">parte-de (◆)</div>
+            <div class="uml-line short"></div>
+          </div>
+          <div class="uml-box plain"><div class="name">Corazón</div><div class="body">no vive solo</div></div>
+        </div>
+
+        <div class="traits">
+          <div class="trait"><span class="ic">»</span><span><b>Analogía:</b> Un <i>Cuerpo</i> tiene un <i>Corazón</i> que es PARTE VITAL: sin el cuerpo no existe.</span></div>
+          <div class="trait"><span class="ic">»</span><span><b>Ciclo de vida:</b> ligado. El todo crea la parte y la parte muere con él.</span></div>
+          <div class="trait"><span class="ic">»</span><span><b>Acoplamiento:</b> fuerte por contención. La parte no se comparte: pertenece a un solo todo.</span></div>
+        </div>
+
+        <button class="btn" data-modal="m-composicion">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Ver código Java
+        </button>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ===================== DEMO CICLO DE VIDA ===================== -->
+<section class="section" id="ciclo" style="padding-top:20px">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="tag">La diferencia que más confunde</span>
+      <h2>Agregación vs. Composición: el ciclo de vida</h2>
+      <p>Ambas son relaciones «tiene-un». Lo único que las separa es qué le pasa a la parte
+        cuando destruyes el todo. Pruébalo tú mismo.</p>
+    </div>
+
+    <div class="lifecycle">
+      <div class="lc-controls">
+        <div class="switch" role="group" aria-label="Elegir relación">
+          <button data-mode="agg" class="on" onclick="setMode('agg')">◇ Agregación</button>
+          <button data-mode="comp" onclick="setMode('comp')">◆ Composición</button>
+        </div>
+        <h3 id="lc-title">Agregación</h3>
+        <p id="lc-desc">El <b>Equipo</b> solo guarda referencias a jugadores creados fuera de él.
+          Si destruyes el equipo, los jugadores siguen existiendo libremente.</p>
+        <div class="lc-actions">
+          <button class="btn-destroy" onclick="destroyWhole()">💥 Destruir el todo</button>
+          <button class="btn-reset" onclick="resetStage()">↺ Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="lc-stage">
+        <div class="container-obj" id="container">
+          <div class="ctitle" id="container-title">Equipo</div>
+          <div class="parts" id="parts">
+            <div class="part"><span class="dot"></span><span class="pname">Jugador: Ana</span></div>
+            <div class="part"><span class="dot"></span><span class="pname">Jugador: Luis</span></div>
+            <div class="part"><span class="dot"></span><span class="pname">Jugador: Marta</span></div>
+          </div>
+        </div>
+        <div class="lc-status" id="lc-status"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TABLA COMPARATIVA ===================== -->
+<section class="section" id="comparacion">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="tag">De un vistazo</span>
+      <h2>Tabla comparativa</h2>
+      <p>Todo lo importante en una sola pantalla, listo para repasar antes de un examen o una entrevista.</p>
+    </div>
+
+    <div class="table-scroll">
+      <table class="compare">
+        <thead>
+          <tr>
+            <th>Criterio</th>
+            <th>Herencia</th>
+            <th>Agregación</th>
+            <th>Composición</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Pregunta clave</th>
+            <td><span class="pill h">¿es un?</span></td>
+            <td><span class="pill a">¿tiene un?</span></td>
+            <td><span class="pill c">¿parte vital de?</span></td>
+          </tr>
+          <tr>
+            <th>Símbolo UML</th>
+            <td>Triángulo hueco △</td>
+            <td>Diamante hueco ◇</td>
+            <td>Diamante relleno ◆</td>
+          </tr>
+          <tr>
+            <th>En Java</th>
+            <td><code>class B extends A</code></td>
+            <td>Referencia recibida desde fuera (constructor / setter)</td>
+            <td><code>new</code> creado dentro de la clase, normalmente <code>final</code></td>
+          </tr>
+          <tr>
+            <th>Ciclo de vida</th>
+            <td>No aplica (es la misma identidad)</td>
+            <td>Independiente: la parte sobrevive al todo</td>
+            <td>Ligado: la parte muere con el todo</td>
+          </tr>
+          <tr>
+            <th>¿Se comparte la parte?</th>
+            <td>—</td>
+            <td>Sí, varios «todos» pueden usarla</td>
+            <td>No, pertenece a un único todo</td>
+          </tr>
+          <tr>
+            <th>Acoplamiento</th>
+            <td>Muy fuerte</td>
+            <td>Débil</td>
+            <td>Fuerte (por contención)</td>
+          </tr>
+          <tr>
+            <th>Ejemplo típico</th>
+            <td>Perro → Animal</td>
+            <td>Equipo → Jugadores</td>
+            <td>Cuerpo → Corazón</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== QUIZ ===================== -->
+<section class="section" id="quiz" style="padding-top:20px">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="tag">Ponte a prueba</span>
+      <h2>¿Qué relación es?</h2>
+      <p>Lee cada escenario y decide. Recibirás una explicación al instante.</p>
+    </div>
+
+    <div class="quiz" id="quiz">
+      <div id="quiz-active">
+        <div class="quiz-progress" id="quiz-progress">Pregunta 1 / 4</div>
+        <h3 class="quiz-scenario" id="quiz-scenario"></h3>
+        <p class="quiz-sub" id="quiz-sub"></p>
+        <div class="quiz-opts" id="quiz-opts">
+          <button onclick="answer('herencia')">Herencia</button>
+          <button onclick="answer('agregacion')">Agregación</button>
+          <button onclick="answer('composicion')">Composición</button>
+        </div>
+        <div class="quiz-feedback" id="quiz-feedback"></div>
+        <button class="quiz-next" id="quiz-next" onclick="nextQuestion()">Siguiente →</button>
+      </div>
+      <div class="quiz-done" id="quiz-done" style="display:none">
+        <p style="color:var(--text-dim);margin:0">Tu resultado</p>
+        <div class="score" id="quiz-score">0 / 4</div>
+        <p id="quiz-msg" style="color:var(--text-dim)"></p>
+        <button class="quiz-next show" onclick="restartQuiz()">↺ Intentar de nuevo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="syms">
+      <span class="glyph g-tri" title="Herencia"></span>
+      <span class="glyph g-dia" title="Agregación"></span>
+      <span class="glyph g-dia-fill" title="Composición"></span>
+    </div>
+    Herramienta educativa de POO en Java · Herencia, Agregación y Composición<br>
+    Diagramas y notación UML construidos con HTML y CSS puros.
+  </div>
+</footer>
+
+<!-- ===================== MODAL ===================== -->
+<div class="modal-overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h3 id="modal-title"></h3>
+      <span class="mk" id="modal-kw"></span>
+      <button class="modal-close" onclick="closeModal()" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-intro" id="modal-intro"></div>
+    <div class="modal-body">
+      <pre class="code"><code id="modal-code"></code></pre>
+      <div class="code-note" id="modal-note"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ Resaltado de sintaxis Java (tokenizer seguro) ============ */
+function escapeHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function highlightJava(code){
+  const patterns=[
+    {t:'comment', re:/\/\/[^\n]*/y},
+    {t:'comment', re:/\/\*[\s\S]*?\*\//y},
+    {t:'string',  re:/"(?:\\.|[^"\\])*"/y},
+    {t:'char',    re:/'(?:\\.|[^'\\])'/y},
+    {t:'number',  re:/\b\d+(?:\.\d+)?\b/y},
+    {t:'keyword', re:/\b(?:class|extends|implements|interface|public|private|protected|static|final|void|new|return|this|super|import|package|if|else|for|while|null|true|false|abstract|throws|try|catch|enum)\b/y},
+    {t:'type',    re:/\b(?:String|System|List|ArrayList|Map|Animal|Perro|Jugador|Equipo|Corazon|Cuerpo|Main|int|double|boolean|char|long|float|byte|short)\b/y},
+    {t:'ws',      re:/\s+/y},
+    {t:'punct',   re:/[^\s]/y}
+  ];
+  let i=0,out='';
+  while(i<code.length){
+    let matched=false;
+    for(const p of patterns){
+      p.re.lastIndex=i;
+      const m=p.re.exec(code);
+      if(m&&m.index===i){
+        const txt=escapeHtml(m[0]);
+        out+=(p.t==='ws'||p.t==='punct')?txt:`<span class="tok-${p.t}">${txt}</span>`;
+        i+=m[0].length;matched=true;break;
+      }
+    }
+    if(!matched){out+=escapeHtml(code[i]);i++;}
+  }
+  return out;
+}
+
+/* ============ Contenido de los modales ============ */
+const MODALS={
+  'm-herencia':{
+    title:'Herencia en Java',
+    kw:'extends', kwClass:'h', accent:'var(--inherit)',
+    intro:'La subclase usa <b>extends</b> para heredar atributos y métodos de la superclase. Un <i>Perro</i> ES UN <i>Animal</i>: recibe todo lo común y añade su propio comportamiento.',
+    note:'<b>Clave:</b> con <code>super(...)</code> la subclase inicializa la parte heredada. La herencia comparte <b>identidad de tipo</b>: un Perro puede usarse en cualquier lugar que espere un Animal.',
+    code:
+`// Superclase (clase base): define el comportamiento comun
+class Animal {
+    protected String nombre;
+
+    public Animal(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public void respirar() {
+        System.out.println(nombre + " esta respirando...");
+    }
+}
+
+// Subclase: HEREDA de Animal con la palabra clave 'extends'
+// Un Perro ES UN Animal  ->  relacion "is-a"
+class Perro extends Animal {
+
+    public Perro(String nombre) {
+        super(nombre);   // llama al constructor de la superclase
+    }
+
+    // Comportamiento propio que la superclase no tiene
+    public void ladrar() {
+        System.out.println(nombre + " dice: Guau!");
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Perro firulais = new Perro("Firulais");
+        firulais.respirar();  // metodo HEREDADO de Animal
+        firulais.ladrar();    // metodo PROPIO de Perro
+    }
+}`
+  },
+  'm-agregacion':{
+    title:'Agregación en Java',
+    kw:'referencia externa', kwClass:'a', accent:'var(--aggreg)',
+    intro:'El «todo» recibe a la parte <b>desde fuera</b> (por constructor o setter). El <i>Equipo</i> TIENE <i>Jugadores</i>, pero no los crea ni los destruye: solo guarda una referencia prestada.',
+    note:'<b>Clave:</b> los objetos <code>Jugador</code> nacen <b>fuera</b> del Equipo. Si el equipo desaparece, los jugadores siguen vivos y pueden unirse a otro equipo. Es un acoplamiento <b>débil</b>.',
+    code:
+`import java.util.ArrayList;
+import java.util.List;
+
+// La PARTE existe de forma independiente del TODO
+class Jugador {
+    private String nombre;
+    public Jugador(String nombre) { this.nombre = nombre; }
+    public String getNombre() { return nombre; }
+}
+
+// El Equipo TIENE jugadores, pero NO los crea ni los posee.
+// Se los inyectan desde fuera -> AGREGACION (diamante hueco)
+class Equipo {
+    private String nombre;
+    private List<Jugador> jugadores;   // referencias a objetos externos
+
+    public Equipo(String nombre, List<Jugador> jugadores) {
+        this.nombre = nombre;
+        this.jugadores = jugadores;    // se comparten, no se poseen
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        // Los jugadores NACEN fuera del equipo
+        Jugador ana  = new Jugador("Ana");
+        Jugador luis = new Jugador("Luis");
+
+        List<Jugador> plantilla = new ArrayList<>();
+        plantilla.add(ana);
+        plantilla.add(luis);
+
+        Equipo equipo = new Equipo("Los Tigres", plantilla);
+
+        // Si el equipo se disuelve (equipo = null),
+        // 'ana' y 'luis' SIGUEN existiendo: pueden ir a otro equipo.
+    }
+}`
+  },
+  'm-composicion':{
+    title:'Composición en Java',
+    kw:'new interno', kwClass:'c', accent:'var(--compos)',
+    intro:'El «todo» <b>crea</b> a la parte dentro de sí mismo con <code>new</code>, normalmente en un campo <code>final</code>. El <i>Corazón</i> es PARTE VITAL del <i>Cuerpo</i>: no existe por separado.',
+    note:'<b>Clave:</b> el <code>Corazon</code> se construye <b>dentro</b> del <code>Cuerpo</code> y nadie más lo referencia. Cuando el Cuerpo es recolectado por el Garbage Collector, su Corazón también deja de existir.',
+    code:
+`// La PARTE no tiene sentido sin el TODO
+class Corazon {
+    private int latidos = 0;
+    public void latir() { latidos++; }
+}
+
+// El Cuerpo CREA y POSEE su Corazon internamente.
+// El Corazon nace y muere CON el Cuerpo -> COMPOSICION (diamante relleno)
+class Cuerpo {
+    // 'final' + creado dentro = ciclo de vida ligado
+    private final Corazon corazon;
+
+    public Cuerpo() {
+        this.corazon = new Corazon();   // creado AQUI DENTRO
+    }
+
+    public void vivir() {
+        corazon.latir();
+    }
+    // Cuando el Cuerpo se destruye, su Corazon tambien.
+    // No existe un Corazon "suelto" fuera del Cuerpo.
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Cuerpo cuerpo = new Cuerpo();
+        cuerpo.vivir();
+        // Imposible compartir este corazon con otro cuerpo:
+        // pertenece solo a 'cuerpo'.
+    }
+}`
+  }
+};
+
+/* ============ Lógica del modal ============ */
+let lastFocused=null;
+const overlay=document.getElementById('overlay');
+function openModal(id){
+  const d=MODALS[id]; if(!d)return;
+  lastFocused=document.activeElement;
+  document.getElementById('modal-title').textContent=d.title;
+  const kw=document.getElementById('modal-kw');
+  kw.textContent=d.kw; kw.className='mk pill '+d.kwClass;
+  document.getElementById('modal-intro').innerHTML=d.intro;
+  document.getElementById('modal-code').innerHTML=highlightJava(d.code);
+  const note=document.getElementById('modal-note');
+  note.innerHTML=d.note; note.style.setProperty('--accent-m',d.accent);
+  overlay.classList.add('open');
+  document.body.style.overflow='hidden';
+  overlay.querySelector('.modal-close').focus();
+}
+function closeModal(){
+  overlay.classList.remove('open');
+  document.body.style.overflow='';
+  if(lastFocused)lastFocused.focus();
+}
+document.querySelectorAll('[data-modal]').forEach(b=>{
+  b.addEventListener('click',()=>openModal(b.dataset.modal));
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))closeModal();});
+
+/* ============ Demo de ciclo de vida ============ */
+let mode='agg';
+const MODES={
+  agg:{
+    title:'Agregación',
+    accent:'var(--aggreg)',
+    container:'Equipo',
+    parts:['Jugador: Ana','Jugador: Luis','Jugador: Marta'],
+    desc:'El <b>Equipo</b> solo guarda referencias a jugadores creados fuera de él. Si destruyes el equipo, los jugadores siguen existiendo libremente.'
+  },
+  comp:{
+    title:'Composición',
+    accent:'var(--compos)',
+    container:'Cuerpo',
+    parts:['Órgano: Corazón','Órgano: Pulmón','Órgano: Hígado'],
+    desc:'El <b>Cuerpo</b> crea sus órganos dentro de sí mismo. Si destruyes el cuerpo, sus órganos dejan de existir con él.'
+  }
+};
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.switch button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  const d=MODES[m];
+  document.getElementById('lc-title').textContent=d.title;
+  document.getElementById('lc-desc').innerHTML=d.desc;
+  document.querySelector('.container-obj').style.setProperty('--lc-accent',d.accent);
+  resetStage();
+}
+function resetStage(){
+  const d=MODES[mode];
+  const cont=document.getElementById('container');
+  cont.classList.remove('gone');
+  cont.style.setProperty('--lc-accent',d.accent);
+  document.getElementById('container-title').textContent=d.container;
+  const wrap=document.getElementById('parts');
+  wrap.innerHTML='';
+  d.parts.forEach(p=>{
+    const el=document.createElement('div');
+    el.className='part';
+    el.innerHTML='<span class="dot"></span><span class="pname">'+p+'</span>';
+    wrap.appendChild(el);
+  });
+  document.getElementById('lc-status').textContent='';
+}
+function destroyWhole(){
+  const parts=document.querySelectorAll('#parts .part');
+  const cont=document.getElementById('container');
+  const status=document.getElementById('lc-status');
+  if(mode==='comp'){
+    parts.forEach((p,i)=>setTimeout(()=>p.classList.add('dead'),i*120));
+    cont.classList.add('gone');
+    status.style.color='var(--compos)';
+    status.textContent='✕ El todo murió y sus partes vitales dejaron de existir.';
+  }else{
+    cont.classList.add('gone');
+    parts.forEach((p,i)=>setTimeout(()=>{p.classList.add('freed');p.querySelector('.pname').textContent+=' · libre';},i*120));
+    status.style.color='#4ade80';
+    status.textContent='✓ El todo desapareció, pero las partes siguen vivas y libres.';
+  }
+}
+
+/* ============ Quiz ============ */
+const QUESTIONS=[
+  {scenario:'Un Coche y sus Ruedas',
+   sub:'Las ruedas pueden desmontarse, guardarse en un taller y montarse en otro coche.',
+   answer:'agregacion',
+   explain:'Las ruedas existen <b>independientemente</b> del coche y pueden compartirse con otro. Ciclo de vida separado = <b>Agregación</b> (◇).'},
+  {scenario:'Una Casa y sus Habitaciones',
+   sub:'Si demueles la casa, sus habitaciones desaparecen con ella. No hay habitación sin casa.',
+   answer:'composicion',
+   explain:'Las habitaciones son <b>parte vital</b> de la casa y mueren con ella. Ciclo de vida ligado = <b>Composición</b> (◆).'},
+  {scenario:'Un Gato y un Mamífero',
+   sub:'Un Gato comparte las características de un Mamífero y añade las suyas. «Un Gato ___ un Mamífero».',
+   answer:'herencia',
+   explain:'Encaja la frase «ES UN»: un Gato <b>es un</b> Mamífero. Eso es <b>Herencia</b> (△), no contención.'},
+  {scenario:'Una Universidad y sus Profesores',
+   sub:'Un mismo profesor puede dar clases en varias universidades a la vez.',
+   answer:'agregacion',
+   explain:'El profesor se <b>comparte</b> entre varias universidades y existe por su cuenta. Eso es <b>Agregación</b> (◇), no composición.'}
+];
+const LABELS={herencia:'Herencia',agregacion:'Agregación',composicion:'Composición'};
+let qIndex=0,qScore=0,qAnswered=false;
+function loadQuestion(){
+  qAnswered=false;
+  const q=QUESTIONS[qIndex];
+  document.getElementById('quiz-progress').textContent='Pregunta '+(qIndex+1)+' / '+QUESTIONS.length;
+  document.getElementById('quiz-scenario').textContent=q.scenario;
+  document.getElementById('quiz-sub').textContent=q.sub;
+  const opts=document.querySelectorAll('#quiz-opts button');
+  opts.forEach(b=>{b.disabled=false;b.className='';});
+  const fb=document.getElementById('quiz-feedback');fb.className='quiz-feedback';
+  document.getElementById('quiz-next').className='quiz-next';
+}
+function answer(choice){
+  if(qAnswered)return; qAnswered=true;
+  const q=QUESTIONS[qIndex];
+  const opts=document.querySelectorAll('#quiz-opts button');
+  const map={herencia:0,agregacion:1,composicion:2};
+  opts.forEach(b=>b.disabled=true);
+  if(choice===q.answer){qScore++;}
+  else{opts[map[choice]].classList.add('wrong');}
+  opts[map[q.answer]].classList.add('correct');
+  const fb=document.getElementById('quiz-feedback');
+  const ok=choice===q.answer;
+  fb.innerHTML=(ok?'<b style="color:#4ade80">¡Correcto!</b> ':'<b style="color:var(--compos)">No exactamente.</b> La respuesta es <b>'+LABELS[q.answer]+'</b>. ')+q.explain;
+  fb.className='quiz-feedback show';
+  const next=document.getElementById('quiz-next');
+  next.textContent=(qIndex<QUESTIONS.length-1)?'Siguiente →':'Ver resultado →';
+  next.className='quiz-next show';
+}
+function nextQuestion(){
+  if(qIndex<QUESTIONS.length-1){qIndex++;loadQuestion();}
+  else{showResults();}
+}
+function showResults(){
+  document.getElementById('quiz-active').style.display='none';
+  const done=document.getElementById('quiz-done');done.style.display='block';
+  document.getElementById('quiz-score').textContent=qScore+' / '+QUESTIONS.length;
+  const msgs=['¡Repasa los conceptos y vuelve a intentarlo!','Vas por buen camino, casi lo tienes.','¡Muy bien! Dominas las diferencias.','¡Perfecto! Distingues herencia, agregación y composición sin dudar.'];
+  document.getElementById('quiz-msg').textContent=msgs[qScore]||msgs[0];
+}
+function restartQuiz(){
+  qIndex=0;qScore=0;
+  document.getElementById('quiz-done').style.display='none';
+  document.getElementById('quiz-active').style.display='block';
+  loadQuestion();
+}
+
+/* init */
+loadQuestion();
+</script>
+</body>
+</html>
